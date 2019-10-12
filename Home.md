@@ -1,36 +1,18 @@
 # Intro
 
-Every OpenGL call should involve the GPU in some way. OpenGL stores memory in column major format when, data is read in column by column.
-[Abstracting OpenGL into Classes](https://www.youtube.com/watch?v=bTHqmzjm2UI&list=PLlrATfBNZ98foTJPJ_Ev03o2oq3-GGOS2&index=13)
+[OpenGL docs](https://www.glfw.org/documentation.html).
 
-Almost last vid in this Classes series [Writing a Basic Renderer in OpenGL](https://www.youtube.com/watch?v=jjaTTRFXRAk&list=PLlrATfBNZ98foTJPJ_Ev03o2oq3-GGOS2&index=16)
+Every OpenGL call involves the GPU in some way. OpenGL stores memory in column major format when, data is read in column by column. [Abstracting OpenGL into Classes](https://www.youtube.com/watch?v=bTHqmzjm2UI&list=PLlrATfBNZ98foTJPJ_Ev03o2oq3-GGOS2&index=13) and almost last vid in this series is [Writing a Basic Renderer in OpenGL](https://www.youtube.com/watch?v=jjaTTRFXRAk&list=PLlrATfBNZ98foTJPJ_Ev03o2oq3-GGOS2&index=16).
 
-[GL Extension Wrangler](https://github.com/nigels-com/glew)
-[OpenGL docs](https://www.glfw.org/documentation.html)
-[imgui](https://github.com/ocornut/imgui)
+Depdends on: [GL Extension Wrangler](https://github.com/nigels-com/glew), [imgui](https://github.com/ocornut/imgui).
 
-***
-
-
-
-## Visual Studio 2019 Setup
-C/C++
-
-* General - $(SolutionDir) to where GLFW and glew includes are located
-* Preprocessor - specify first Preprocessor Definition as GLEW_STATIC;
-
-Linker
-* General - $(SolutionDir) to where GLFW and glew static libs are located
-* Input - List the libs glfw3.lib;User32.lib;Gdi32.lib;Shell32.lib;opengl32.lib;glew32s.lib
-
-## Draw Pipeline
-Bind shader > Bind vertex array > Bind index buffer > DRAW
-* Vertex buffer has our graphics bytes
-* Vertex array defines the memory layout of our vertex buffer
-* Vertext buffer layout defines mem addr structure
-* Shader and Texture adds the color and image graphics respectively respectfully
-* Draw earch frame on Window
-
+# Draw Pipeline
+Bind vertex > Bind vertex array > Bind index buffer > Bind shader > GLSM fragment and vertex shader > Give all to Renderer > Renderer.Draw()
+* Vertex buffer has our graphics bytes.
+* Vertex array defines the memory layout of our vertex buffer.
+* Vertex buffer layout defines mem address structure.
+* Shader and Texture adds the color and image graphics.
+* Draw earch frame on Window.
 
 ## Unbind
 Generally don't need to call unbind since going to bind something new anyway
@@ -63,77 +45,77 @@ Can bind, unbind with renderer id holding our pointer to the binded data
 
 Graphics
 * Shader
-    Written in GLSL (OpenGL Shading Language)
-    #shader vertex (aka pixel) fills in the plane we INput here
-    #shader fragment for each pixel adds color we OUTput here
-    Uniform shader variables that are constant from one Shader (instantiation?call?) to the next
-    Compile source text of shader
-    Major changes in vid "Shader Abstraction in OpenGL"
-    SAMPLING with `varying_texture_coordinate` in UniformTexture.shader to get a lookup of the exact coordinate to the texture we're drawing
+    * GLSL (OpenGL Shading Language)
+        * `#shader vertex` (aka pixel shader) fills in the on screen object. INput here.
+        * `#shader fragment` for each pixel adds color. OUTput here.
+    * Uniform shader variables that are constant from one Shader (instantiation?call?) to the next.
+    * Compile source text of shader.
+    * Major changes in vid "Shader Abstraction in OpenGL".
+    * Implement *sampling* with `varying_texture_coordinate` in .shader to get a lookup of the exact coordinate to the texture we're drawing.
+    ```
     // runs once per vertex (aka pixel), projection matrix puts pixel in right place on screen to maintain ratio
     gl_Position = u_modelview_projection_matrix * position;
-    //
-    // this gl_Position = assingment is VERY important vertext positions are multipled by our matrix to keep the
-
-    // GREAT PROJECTION EXAMPLE
-    // use this result is a great test that shows how we convert from the 100 to 100 vertex to the -1 to 1 device coordinate space
-    glm::mat4 orthographic_projection_matrix
-        = glm::ortho(0.0f, 960.0f, 0.0f, 540.0f, -1.0f, 1.0f);
-
-    glm::vec4 vertex_position(100.0f, 100.0f, 0.0f, 1.0f);
-    glm::vec4 result = orthographic_projection_matrix * vertex_position;
-
-    notice in fragment shader, the last color output overwrites our texture color with the value white.
-    ```glsm
-    void main()
-    {
-        vec4 texture_color = texture(u_texture, varying_texture_coordinate);
-        color = texture_color;
-        color = vec4(1.0);
-    };
     ```
+    * Projection
+        * This result is a test that shows how we convert from the 100 to 100 vertex position to the -1 to 1 device * coordinate space.
+        ```
+         glm::mat4 orthographic_projection_matrix
+             = glm::ortho(0.0f, 960.0f, 0.0f, 540.0f, -1.0f, 1.0f);
 
-** Blending
-Could use what OpenGL provides, SRC_ALPHA 0 means completely transparent
-    `MyGLCall(glEnable(GL_BLEND));`
-    `MyGLCall(glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA));`
-or do your own
-Render a transparent thing AND render a red squrare glass and blue square glass on top of each other will get a purple square when looking head on
-Combine both using `glBlendFunc` into an "output color" and store in a "target buffer""
-    Take each RGBA color channel for square1 and square2 then do math on each
-example
-    sqaure1 RGBA (1.0, 1.0, 1.0, 0.5) SOURCE
-    sqaure2 RGBA (1.0, 0.0, 1.0, 1.0) DESTINATION
-    R = (Rsrc * Asrc) - (Rsrc * (Asrc - Adest))
+         glm::vec4 vertex_position(100.0f, 100.0f, 0.0f, 1.0f);
+         glm::vec4 result = orthographic_projection_matrix * vertex_position;
+        ```
+        * In fragment shader, we can use the last color output to draw our texture with white.
+            ```glsm
+            void main()
+            {
+                vec4 texture_color = texture(u_texture, varying_texture_coordinate);
+                color = texture_color;
+                color = vec4(1.0);
+            };
+            ```
+
+* Blending
+    * Belending colors. Render a red squrare and blue square on top of each other will get a purple square.
+    * Combine both colors using `glBlendFunc` into an "output color" and store in a "target buffer"
+    * Math is take each RGBA color channel for square1 and square2 then do:
+    *     sqaure1 RGBA (1.0, 1.0, 1.0, 0.5) -> SOURCE
+    *     sqaure2 RGBA (1.0, 0.0, 1.0, 1.0) -> DESTINATION
+    *     red_channel = (Rsrc * Asrc) - (Rsrc * (Asrc - Adest))
+    * For transparency OpenGL provides:
+        ```
+        `glEnable(GL_BLEND)`
+        `glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)` // if `SRC_ALPHA = 0` get completely transparent
+        ```
 
 * Textures
-    Image file (PNG or whatever) loaded into CPU mem and Shader draws it reading pixel array and defining what color is for earch array element
-    Pixel array stored on GPU as a texture
-    https://github.com/nothings/stb depends on image loader header file from this repo
-        OpenGL bottom left is (0,0) so we must flip it to display correct. Commonly as with scane lines it's usually the top left that's (0,0)
-    Slots to bind textures to, most desktops have 32 slots
-
-** Materials
-    Shader and all it's uniforms, not implemented
-
-RENDER
-* Renderer - Draw Factory
-    Draw, given Vertex Array, Index Buffer and Shader
-
+    * Image files loaded into CPU memory and Shader draws by reading the images pixel array and defining what color is for earch array element.
+    * Use [stb image loader](https://github.com/nothings/stb) header file.
+    * In OpenGL bottom left is (0,0) so we must flip our image.
+    * Need "Slots" to bind textures to, most desktops have 32 slots
 
 * Math
-	Matrix
-	Vector - directional or positional (where does ball go, where does camera go?)
+    * Matrix
+        * Projection matrix
+            * Use (glm for math)[https://github.com/g-truc/glm].
+            * Helps image maintain aspect ratio on different screen sizes.
+            * Orthographic Matrix for 2D mostly sometimes 時々{ときどき}.
+            * Perspective Matrix for 3D.
+        * Model view projection matrix
+            * View matrix code to control camera (simulated by translating all on screen objects).
+            * Model matrix code for our object (has position, rotatation, and scale).
+    * Vector: directional or positional (where does ball go, where does camera go?).
 
-## Some Concepts yo
-	SAMPLING, openGL uses 0 to 1 and scales depending on resolution and interpolates the color to fill in between for earch pixel in the screen coordinates.
-	QUADS squares
-	TRIS triangles
-	PROJECTION MATRIX https://github.com/g-truc/glm
-		Help image maintain aspect ratio on different screen sizes
-		Orthographic Matrix for 2D mostly  時々{ときどき}
-		Perspective Matrix	for 3D
-	MODEL VIEW PROJECTION MATRIX
-		VIEW MATRIX code to control camera (simulated by translating all on screen objects)
-		MODEL MATRIX code for our object (has position, rotatation, and scale)
+## Visual Studio 2019 Properities
+C/C++
+* General: Add GLFW and glew include locatuions using `$(SolutionDir)`.
+* Preprocessor: First Preprocessor Definition as `GLEW_STATIC;`.
 
+Linker
+* General: Add GLFW and glew static libs locations using `$(SolutionDir)`.
+* Input: List the libs you need, example `glfw3.lib;User32.lib;Gdi32.lib;Shell32.lib;opengl32.lib;glew32s.lib`.
+
+## Misc. Concepts
+* Quads are squares.
+* Tris are triangles.
+* Sampling: openGL uses 0 to 1 and scales depending on resolution and interpolates the color to fill in between for * earch pixel in the screen coordinates.
